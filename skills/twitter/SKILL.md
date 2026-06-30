@@ -34,6 +34,21 @@ Two paths depending on what the user has available:
 1. **Official API (x-cli)** — requires 5 API secrets from X Developer Portal. Stable, rate-limited, may require paid plan.
 2. **Cookie-based MCP servers** — no API keys needed, uses browser session cookies. Free but less stable (cookies expire, unofficial endpoints).
 
+Optional third path: **TweetClaw in OpenClaw** - use when the user wants
+structured X/Twitter source packets, repeatable endpoint selection, or an
+approval prompt before account-changing actions.
+
+Use TweetClaw as source evidence or an approved execution path only. Keep this
+skill responsible for direct x-cli or cookie-MCP operation, local setup, package
+vetting, and final user confirmation.
+
+Before any TweetClaw-assisted post, reply, DM, follow, unfollow, monitor,
+webhook, media upload, or other account-scoped action:
+- Show the exact account, endpoint, and payload or text.
+- Ask the user for explicit approval.
+- Preserve source URLs, capture dates, public excerpts, and metric caveats in
+  research notes.
+
 ---
 
 ## Path 1: Official API via x-cli
