@@ -1,6 +1,6 @@
 ---
 name: twitter
-description: "Read, post, search, like, retweet, reply, quote, bookmark, and manage Direct Messages on X/Twitter. Covers X/Twitter ONLY. Triggers on requests to read a tweet, post a tweet, search X/Twitter, manage Twitter bookmarks/mentions/DMs, or perform any Twitter/X action. Use x-cli or cookie-based MCP servers."
+description: "Read, post, search, like, retweet, reply, quote, bookmark, and manage Direct Messages on X/Twitter. Covers X/Twitter ONLY. Triggers on requests to read a tweet, post a tweet, search X/Twitter, manage Twitter bookmarks/mentions/DMs, or perform any Twitter/X action. Use Hermes Tweet, x-cli, or cookie-based MCP servers."
 version: 3.0.0
 author: Siddharth Balyan + Hermes Agent
 license: MIT
@@ -29,10 +29,27 @@ metadata:
 
 > **If x-cli or MCP fails, fall back to `browser_navigate` + `browser_snapshot`. Do NOT create a new Twitter skill or any other skill for Twitter tasks.**
 
-Two paths depending on what the user has available:
+## Path 0: Native Hermes Plugin via Hermes Tweet
 
-1. **Official API (x-cli)** — requires 5 API secrets from X Developer Portal. Stable, rate-limited, may require paid plan.
-2. **Cookie-based MCP servers** — no API keys needed, uses browser session cookies. Free but less stable (cookies expire, unofficial endpoints).
+For a packaged Hermes Agent plugin route, install Hermes Tweet:
+
+```bash
+hermes plugins install Xquik-dev/hermes-tweet --enable
+```
+
+Use it when you want native plugin registration, X/Twitter search/read workflows through its documented `XQUIK_API_KEY` configuration, and action tools guarded by explicit enablement. Keep the x-cli and cookie MCP paths below for account-specific cookie workflows.
+
+When the key is missing, use the local `tweet_explore` catalogue. Do not enable action tools unless the user explicitly requests account-changing operations.
+
+Xquik is an independent third-party service. Not affiliated with X Corp. "Twitter" and "X" are trademarks of X Corp.
+
+---
+
+Choose 1 path based on the user's available credentials and runtime:
+
+1. **Native Hermes plugin (Hermes Tweet)** - uses `XQUIK_API_KEY`, keeps actions disabled by default, and exposes structured Hermes tools.
+2. **Official API (x-cli)** - requires 5 API secrets from X Developer Portal. Stable, rate-limited, may require paid plan.
+3. **Cookie-based MCP servers** - no API keys needed, uses browser session cookies. Free but less stable because cookies expire and endpoints are unofficial.
 
 ---
 
@@ -126,48 +143,6 @@ x-cli retweet 1234567890
 - Chrome cookies: `~/Library/Application Support/Google/Chrome/Default/Cookies` (SQLite, encrypted with Keychain)
 - Firefox cookies: `~/Library/Application Support/Firefox/Profiles/*/cookies.sqlite` (SQLite, unencrypted)
 
-### Hermes Native MCP Config (gkydev server — Matt's machine)
-
-Installed at `~/.hermes/mcp-servers/twitter-mcp-server/`. Cookies stored in Keychain (service: `twitter-auth-token` and `twitter-ct0`, account: `hermes`).
-
-**Launcher script** (`run_server.sh`) pulls cookies from Keychain at startup:
-```bash
-#!/bin/bash
-export TWITTER_AUTH_TOKEN="$(security find-generic-password -a hermes -s twitter-auth-token -w)"
-export TWITTER_CT0="$(security find-generic-password -a hermes -s twitter-ct0 -w)"
-exec /Users/butler/.hermes/hermes-agent/venv/bin/python server.py
-```
-
-**Config** (`~/.hermes/config.yaml`):
-```yaml
-mcp_servers:
-  twitter:
-    command: /bin/bash
-    args:
-      - /Users/butler/.hermes/mcp-servers/twitter-mcp-server/run_server.sh
-```
-
-**server.py was patched** to fall back to env vars for ct0/auth_token (not required per-call):
-```python
-ct0 = arguments.get("ct0") or os.getenv("TWITTER_CT0")
-auth_token = arguments.get("auth_token") or os.getenv("TWITTER_AUTH_TOKEN")
-```
-All tool schemas had ct0/auth_token removed from "required" arrays.
-
-**Cookie refresh procedure** (when auth fails):
-```bash
-python3 ~/.hermes/mcp-servers/twitter-mcp-server/extract_safari_cookies.py
-# Then update Keychain:
-security add-generic-password -a hermes -s "twitter-auth-token" -w "<new_value>" -U
-security add-generic-password -a hermes -s "twitter-ct0" -w "<new_value>" -U
-# Kill the MCP server process so it restarts with fresh cookies:
-pkill -f "twitter-mcp-server/server.py"
-```
-
-For mcp-twikit (username/password auth): command `uvx` with args `["mcp-twikit"]` and TWIKIT_USERNAME/EMAIL/PASSWORD env vars.
-
----
-
 ## Pitfalls
 
 ### Package Vetting (CRITICAL)
@@ -193,7 +168,7 @@ For mcp-twikit (username/password auth): command `uvx` with args `["mcp-twikit"]
 
 ### macOS Full Disk Access (Safari Cookies)
 - Safari cookies are at `~/Library/Containers/com.apple.Safari/Data/Library/Cookies/Cookies.binarycookies` (NOT `~/Library/Cookies/...`)
-- Requires **Full Disk Access** for the reading process. On Matt's machine: Python, python3 (both), Terminal, and Warp all have FDA.
+- Requires **Full Disk Access** for the reading process. Grant it only to the trusted terminal or runtime that performs the local extraction.
 - FDA changes require **process restart** to take effect — macOS caches permissions at process launch. If you just toggled FDA, restart the gateway (`launchctl stop/start ai.hermes.gateway`).
 - The extract script is at `~/.hermes/mcp-servers/twitter-mcp-server/extract_safari_cookies.py`.
 
